@@ -20,6 +20,7 @@
 		3E8A1057C23D7ACEF825105D /* StatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7BAE42A20F0C6D6F681A2AB /* StatsView.swift */; };
 		40EB46829AE5DD90F51260AB /* LedgerDataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14FD015230C0E90942CF3953 /* LedgerDataStore.swift */; };
 		421F3AFAF4C72D91B69F14CE /* HomeViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 702D4C57714EB034B2CA8A00 /* HomeViewModel.swift */; };
+		6BE74E77B5980D3EA84368C9 /* ProvisionChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92F2B2262BBF0557A1B3A12A /* ProvisionChecker.swift */; };
 		73D16D2631F2D2BAE2EC04C5 /* TransactionFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34FCF360E2D82FC65036F974 /* TransactionFormView.swift */; };
 		74F719F55E94556358491912 /* VoiceRecorderViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 571E34D5D34FE8FD6F694DC5 /* VoiceRecorderViewModel.swift */; };
 		7A05359C954F9A004AEB48F7 /* LocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CD791E5594E7F9E236F361A /* LocationService.swift */; };
@@ -67,6 +68,7 @@
 		702D4C57714EB034B2CA8A00 /* HomeViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeViewModel.swift; sourceTree = "<group>"; };
 		7299FEA1372919F63D9ED0BF /* LedgerListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerListView.swift; sourceTree = "<group>"; };
 		878F262458A648AC3EB228E5 /* Formatters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Formatters.swift; sourceTree = "<group>"; };
+		92F2B2262BBF0557A1B3A12A /* ProvisionChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProvisionChecker.swift; sourceTree = "<group>"; };
 		948D772E24AB64C67EFD728D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		9A2711D876105983E3ECD097 /* PressDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PressDetector.swift; sourceTree = "<group>"; };
 		AFBFFBF92C8B1EA351D8FC37 /* StatsSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsSummary.swift; sourceTree = "<group>"; };
@@ -86,6 +88,7 @@
 				14FD015230C0E90942CF3953 /* LedgerDataStore.swift */,
 				221BD4E4DD5678F88A809C3B /* LocalStore.swift */,
 				6CD791E5594E7F9E236F361A /* LocationService.swift */,
+				92F2B2262BBF0557A1B3A12A /* ProvisionChecker.swift */,
 				68EDE3A7E68585A7B8A32B02 /* SystemSpeechRecognizer.swift */,
 				41A53CC1F44BA7C2A5B37372 /* TransactionRepository.swift */,
 				BFCE0A8B52A34854372484AC /* VoiceDraftParser.swift */,
@@ -266,6 +269,7 @@
 				9BE156C5D641A20875C51BDE /* Member.swift in Sources */,
 				003D87A952F79015DBEA40E4 /* MonthMath.swift in Sources */,
 				103B2738DBCB8B64946C0BA9 /* PressDetector.swift in Sources */,
+				6BE74E77B5980D3EA84368C9 /* ProvisionChecker.swift in Sources */,
 				BF8332C6BA464CE8A2A42A03 /* RootTabView.swift in Sources */,
 				0B06CF8DE12C31DDC545F0DC /* SanFengVoiceNoteApp.swift in Sources */,
 				C0A39B2D9A9E802C0BFBEF19 /* SettingsView.swift in Sources */,

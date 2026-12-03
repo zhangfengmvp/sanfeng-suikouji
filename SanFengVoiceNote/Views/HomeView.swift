@@ -10,6 +10,8 @@ struct HomeView: View {
     @State private var showReminderAlert = false
     /// 点击账单行进入编辑（与明细页一致）
     @State private var editingTransaction: Transaction?
+    /// 签名 1 天内到期：打开 App 弹窗提醒
+    @State private var showExpiryAlert = false
 
     private let accent = Color(red: 0.42, green: 0.36, blue: 0.9)
     private let accentLight = Color(red: 0.61, green: 0.42, blue: 0.9)
@@ -34,6 +36,15 @@ struct HomeView: View {
             .onAppear {
                 // 先本地加载，任何网络任务放独立 Task（踩坑教训 #6）
                 viewModel.reload()
+                // 免费签名 1 天内到期 → 弹窗提醒
+                if let days = ProvisionChecker.daysRemaining(), days <= 1 {
+                    showExpiryAlert = true
+                }
+            }
+            .alert("签名即将到期", isPresented: $showExpiryAlert) {
+                Button("知道了", role: .cancel) {}
+            } message: {
+                Text(expiryMessage)
             }
         }
     }
@@ -71,6 +82,7 @@ struct HomeView: View {
                 }
             }
             .padding(.top, 6)
+            signatureFooter
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
@@ -82,6 +94,28 @@ struct HomeView: View {
         )
         .padding(.horizontal, 16)
         .padding(.bottom, 12)
+    }
+
+    /// 免费签名有效期（汇总卡底部小字；剩余 ≤2 天高亮提醒）
+    @ViewBuilder
+    private var signatureFooter: some View {
+        if let exp = ProvisionChecker.expirationDate() {
+            let days = ProvisionChecker.daysRemaining() ?? 0
+            HStack(spacing: 6) {
+                if days <= 2 { Text("⚠️") }
+                Text("签名有效至 \(Text(exp, format: .dateTime.year().month().day())) · 剩 \(days) 天")
+                    .font(.system(size: 11, weight: days <= 2 ? .semibold : .regular))
+                    .foregroundColor(.white.opacity(days <= 2 ? 1 : 0.65))
+            }
+            .padding(.top, 8)
+        }
+    }
+
+    /// 到期弹窗文案（daysRemaining ≤ 1 时触发）
+    private var expiryMessage: String {
+        let days = ProvisionChecker.daysRemaining() ?? 0
+        let when = days <= 0 ? "今天" : "明天"
+        return "免费签名将于\(when)到期。Mac 上运行 sanfeng-suikouji/scripts/resign.sh 可立即续期（CodeBuddy 自动化每天凌晨与上午也会自动执行）。到期未续签 App 将暂时无法打开，数据不会丢失，续签后一切照旧。"
     }
 
     // MARK: - 快捷区（固定，仅手动记/提醒；语音入口统一为中央 FAB）
