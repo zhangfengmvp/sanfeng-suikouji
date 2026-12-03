@@ -21,3 +21,4 @@ _tmp/
 scripts/resign.log
 scripts/launchd.out
 scripts/launchd.err
+scripts/sign_state
