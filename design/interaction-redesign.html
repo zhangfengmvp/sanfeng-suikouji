@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三丰随口记 · 交互改版原型</title>
+<style>
+  :root {
+    --accent: #6C5CE7;
+    --accent-2: #8E7BFF;
+    --green: #00B894;
+    --red: #F0435F;
+    --bg: #F5F6FA;
+    --card: #FFFFFF;
+    --text: #1F2333;
+    --sub: #8A90A5;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Segoe UI", sans-serif;
+    background: linear-gradient(135deg, #ECEBFF 0%, #F7F8FC 60%);
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 32px 16px 64px;
+    color: var(--text);
+  }
+  .page-title { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+  .page-sub { color: var(--sub); font-size: 14px; margin-bottom: 28px; text-align: center; line-height: 1.6; }
+  .page-sub b { color: var(--accent); }
+
+  /* ===== iPhone 外框 ===== */
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--bg);
+    border-radius: 54px;
+    border: 10px solid #1B1E28;
+    box-shadow: 0 40px 80px rgba(60,60,120,.25);
+    overflow: hidden;
+    position: relative;
+  }
+  .notch {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    width: 120px; height: 30px; background: #1B1E28; border-radius: 20px; z-index: 50;
+  }
+  .screen-wrap { position: absolute; inset: 0; }
+  .screen {
+    position: absolute; inset: 0;
+    display: none;
+    flex-direction: column;
+    padding: 56px 0 90px;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .screen::-webkit-scrollbar { display: none; }
+  .screen.active { display: flex; }
+
+  /* ===== 通用卡片 ===== */
+  .card {
+    background: var(--card);
+    border-radius: 22px;
+    margin: 0 16px 14px;
+    padding: 18px;
+    box-shadow: 0 4px 16px rgba(80,80,140,.07);
+  }
+  .section-label {
+    margin: 6px 22px 8px; font-size: 13px; color: var(--sub); font-weight: 600;
+  }
+
+  /* ===== 首页：汇总卡与快捷区固定，仅明细滚动 ===== */
+  #screen-home { overflow: hidden; }
+  .home-scroll { flex: 1; overflow-y: auto; scrollbar-width: none; }
+  .home-scroll::-webkit-scrollbar { display: none; }
+
+  .hero {
+    margin: 0 16px 12px;
+    border-radius: 24px;
+    padding: 11px 16px 12px;
+    background: linear-gradient(135deg, #6C5CE7 0%, #9B6CE7 100%);
+    color: #fff;
+    box-shadow: 0 14px 30px rgba(108,92,231,.35);
+    flex-shrink: 0;
+  }
+  .hero .month { font-size: 12px; opacity: .85; display: flex; justify-content: space-between; align-items: center; }
+  .hero .month .month-nav { display: flex; gap: 14px; opacity: .9; }
+  .hero .month .month-nav span { cursor: pointer; }
+  .hero .balance { font-size: 24px; font-weight: 800; margin: 4px 0 2px; letter-spacing: .5px; }
+  .hero .balance small { font-size: 13px; font-weight: 600; opacity: .8; }
+  .hero .row { display: flex; gap: 22px; margin-top: 6px; }
+  .hero .row .item small { font-size: 11px; opacity: .8; display: block; }
+  .hero .row .item span { font-size: 15px; font-weight: 700; }
+  .hero .row .item.exp span { color: #FFD7DE; }
+  .hero .row .item.inc span { color: #D2FFE9; }
+
+  .quick {
+    display: flex; gap: 10px; margin: 0 16px 12px;
+    flex-shrink: 0;
+  }
+  .quick .q {
+    flex: 1; background: #fff; border-radius: 14px; padding: 9px 12px;
+    display: flex; align-items: center; gap: 9px;
+    box-shadow: 0 3px 10px rgba(80,80,140,.08);
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    border: none;
+  }
+  .quick .q .ic { width: 28px; height: 28px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+  .q.voice .ic { background: #EEEBFF; color: var(--accent); }
+  .q.manual .ic { background: #E6F9F3; color: var(--green); }
+  .q.calc  .ic { background: #FFF3E0; color: #F59E0B; }
+
+  .txn { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #F2F3F8; cursor: pointer; }
+  .txn:last-child { border-bottom: none; padding-bottom: 2px; }
+  .txn .ic {
+    width: 42px; height: 42px; border-radius: 14px; font-size: 18px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .txn .info { flex: 1; min-width: 0; }
+  .txn .info .t1 {
+    font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 6px;
+    min-width: 0; white-space: nowrap;
+  }
+  .txn .info .t1-text {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .txn .info .t1 .tag {
+    font-size: 10px; color: #4D6BF5; background: #EAF0FF; padding: 1px 7px; border-radius: 20px;
+    font-weight: 600; flex-shrink: 0; white-space: nowrap;
+  }
+  .txn .info .t2 { font-size: 12px; color: var(--sub); margin-top: 3px; }
+  .txn .amt { font-size: 16px; font-weight: 700; flex-shrink: 0; white-space: nowrap; }
+  .txn .amt.exp { color: var(--text); }
+  .txn .amt.inc { color: var(--green); }
+
+  /* ===== Tab 栏 + 中央麦克风 ===== */
+  .tabbar {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 84px;
+    background: rgba(255,255,255,.92);
+    backdrop-filter: blur(18px);
+    border-top: 1px solid #ECECF4;
+    display: flex; align-items: flex-start; z-index: 40;
+  }
+  .tab {
+    flex: 1; text-align: center; padding-top: 10px; cursor: pointer;
+    font-size: 11px; color: #A0A5B8; font-weight: 600;
+  }
+  .tab .ti { font-size: 22px; display: block; margin-bottom: 3px; }
+  .tab.active { color: var(--accent); }
+  .fab-slot { width: 76px; display: flex; justify-content: center; margin-top: -26px; }
+  .fab {
+    width: 58px; height: 58px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), #9B6CE7);
+    color: #fff; font-size: 24px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 10px 24px rgba(108,92,231,.45);
+    cursor: pointer; border: 4px solid #fff;
+    transition: transform .15s;
+  }
+  .fab:active { transform: scale(.92); }
+
+  /* ===== 语音识别悬浮层 ===== */
+  .voice-top { display: flex; justify-content: space-between; padding: 16px 22px 0; font-size: 14px; }
+  .voice-top .close { opacity: .8; cursor: pointer; }
+  .wave { display: flex; justify-content: center; align-items: flex-end; gap: 5px; height: 64px; margin: 26px 0 10px; }
+  .wave i {
+    width: 5px; border-radius: 3px; background: var(--accent-2);
+    animation: wave 1s ease-in-out infinite;
+  }
+  @keyframes wave { 0%,100% { height: 10px; opacity:.5 } 50% { height: 56px; opacity:1 } }
+  .transcript {
+    min-height: 120px; margin: 8px 22px; padding: 18px;
+    background: rgba(255,255,255,.07); border-radius: 18px;
+    font-size: 19px; line-height: 1.7; font-weight: 500;
+  }
+  .transcript .caret { display: inline-block; width: 2px; height: 20px; background: var(--accent-2); animation: blink .8s infinite; vertical-align: middle; }
+  @keyframes blink { 50% { opacity: 0 } }
+
+  .result-card {
+    margin: 16px 22px; padding: 18px;
+    background: #fff; color: var(--text); border-radius: 20px;
+    display: none;
+    animation: pop .35s ease;
+  }
+  @keyframes pop { from { transform: translateY(14px); opacity: 0 } to { transform: none; opacity: 1 } }
+  .result-card .big-amt { font-size: 30px; font-weight: 800; color: var(--red); }
+  .result-card .big-amt.inc { color: var(--green); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .chip {
+    font-size: 12px; padding: 6px 12px; border-radius: 20px; background: #F3F4FA;
+    color: #555C77; font-weight: 600; cursor: pointer;
+  }
+  .chip.hl { background: #EEEBFF; color: var(--accent); }
+  .result-actions { display: flex; gap: 10px; margin-top: 16px; }
+  .btn {
+    flex: 1; padding: 13px; border-radius: 14px; border: none;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    transition: transform .12s ease, box-shadow .2s ease, background .2s ease;
+  }
+  .btn:active { transform: scale(.96); }
+  .btn.ghost { background: #F3F4FA; color: #4A5068; border: 1px solid #E9EAF4; }
+  .btn.ghost:hover { background: #ECECF7; }
+  .btn.primary {
+    background: linear-gradient(135deg, var(--accent), #9B6CE7);
+    color: #fff; box-shadow: 0 6px 16px rgba(108,92,231,.3);
+  }
+  /* 结果卡：一行三个紧凑按钮，主按钮稍宽 */
+  .result-card .result-actions { gap: 8px; margin-top: 16px; }
+  .result-card .result-actions .btn {
+    height: 40px; padding: 0 10px; border-radius: 12px; font-size: 13.5px; gap: 5px;
+  }
+  .result-card .result-actions .btn.ghost {
+    flex: 1; background: transparent; border: 1px solid #E5E6F0;
+    color: #6B7189; font-weight: 600; box-shadow: none;
+  }
+  .result-card .result-actions .btn.ghost:hover { background: #F6F6FB; }
+  .result-card .result-actions .btn.primary {
+    flex: 1.25; font-size: 14px; font-weight: 800; letter-spacing: 0;
+    box-shadow: 0 6px 14px rgba(108,92,231,.32);
+  }
+  .result-card .result-actions .btn.primary:hover { box-shadow: 0 8px 18px rgba(108,92,231,.42); }
+  .saved-toast {
+    margin: 16px 22px; padding: 14px; border-radius: 16px;
+    background: rgba(0,184,148,.15); color: #7CF0D0; font-size: 14px; font-weight: 600;
+    display: none; align-items: center; gap: 8px;
+  }
+  .mic-zone { display: flex; flex-direction: column; align-items: center; margin-top: 8px; }
+  /* 结果确认阶段不再需要麦克风，隐藏后结果卡更紧凑 */
+  .mic-zone.hidden { display: none; }
+  .mic-big {
+    width: 92px; height: 92px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), #9B6CE7);
+    display: flex; align-items: center; justify-content: center; font-size: 38px;
+    cursor: pointer; position: relative; border: none; color: #fff;
+  }
+  .mic-big .pulse {
+    position: absolute; inset: -14px; border-radius: 50%;
+    border: 2px solid rgba(142,123,255,.6);
+    animation: pulse 1.6s ease-out infinite;
+  }
+  @keyframes pulse { 0% { transform: scale(.85); opacity: 1 } 100% { transform: scale(1.35); opacity: 0 } }
+  .mic-hint { margin-top: 14px; font-size: 13px; color: #B9B3E8; }
+
+  /* 倒计时条 */
+  .count-bar { height: 6px; background: #F0F1F7; border-radius: 4px; overflow: hidden; margin-bottom: 4px; }
+  .count-bar .cf { height: 100%; width: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--accent), #9B6CE7); }
+  @keyframes drain { from { width: 100% } to { width: 0% } }
+  .count-label { font-size: 12px; color: var(--sub); margin-top: 10px; text-align: center; }
+
+  /* 语音识别悬浮层（首页按住触发，不跳页） */
+  .voverlay {
+    position: absolute; inset: 0; z-index: 65;
+    background: rgba(20,18,42,.5); backdrop-filter: blur(8px);
+    display: none; align-items: flex-end;
+  }
+  .voverlay.show { display: flex; }
+  .vpanel {
+    width: 100%; max-height: 94%; overflow-y: auto;
+    background: linear-gradient(180deg, #2A2350 0%, #14122A 100%);
+    color: #fff; border-radius: 28px 28px 0 0;
+    padding: 0 0 30px;
+    animation: sheetUp .3s ease;
+    scrollbar-width: none;
+  }
+  .vpanel::-webkit-scrollbar { display: none; }
+
+  /* 首页新账单高亮 */
+  @keyframes hl {
+    0%   { background: #D9D2FF; box-shadow: 0 0 0 6px rgba(108,92,231,.18); }
+    70%  { background: #EEEBFF; }
+    100% { background: transparent; box-shadow: none; }
+  }
+  .txn.hl-txn {
+    animation: hl 3s ease; border-radius: 12px;
+    padding-left: 8px; padding-right: 8px; margin-left: -8px; margin-right: -8px;
+    position: relative;
+  }
+  .txn.hl-txn::before {
+    content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px;
+    border-radius: 3px; background: var(--accent);
+  }
+
+  /* 识别状态与倒计时 */
+  .mic-big.recording { background: linear-gradient(135deg, #F0435F, #FF7A8A); }
+  .count-row { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+  .count-num {
+    width: 42px; height: 42px; flex-shrink: 0; border-radius: 14px;
+    background: #EEEBFF; color: var(--accent);
+    font-size: 22px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .count-right { flex: 1; min-width: 0; }
+  .count-row .count-bar { margin-bottom: 5px; }
+  .pause-btn {
+    border: none; background: #F3F4FA; color: #555C77;
+    font-size: 12px; font-weight: 700; padding: 8px 10px; border-radius: 10px; cursor: pointer;
+    white-space: nowrap;
+  }
+  .demo-note { font-size: 10.5px; color: #A0A5B8; margin-top: 6px; }
+
+  /* 页面评审辅助 */
+  .demo-tools { display: flex; gap: 10px; margin: -12px 0 22px; flex-wrap: wrap; justify-content: center; }
+  .demo-tools button {
+    border: none; background: #fff; color: var(--accent); font-size: 13px; font-weight: 700;
+    padding: 10px 16px; border-radius: 14px; cursor: pointer;
+    box-shadow: 0 3px 10px rgba(80,80,140,.1);
+  }
+  .demo-tools button:hover { background: #EEEBFF; }
+
+  /* ===== 明细页 ===== */
+  .month-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin: 4px 16px 12px; padding: 10px 16px;
+    background: #fff; border-radius: 16px; box-shadow: 0 3px 10px rgba(80,80,140,.07);
+    font-weight: 700; font-size: 15px;
+  }
+  .month-bar .arr { color: var(--sub); cursor: pointer; font-size: 18px; padding: 0 8px; }
+  .month-sub { display: flex; gap: 8px; margin: 0 16px 12px; }
+  .month-sub .m { padding: 5px 12px; border-radius: 20px; background: #fff; font-size: 12px; color: var(--sub); font-weight: 600; cursor: pointer; box-shadow: 0 2px 6px rgba(80,80,140,.06); }
+  .month-sub .m.on { background: var(--accent); color: #fff; }
+  .day-head { display: flex; justify-content: space-between; margin: 2px 22px 8px; font-size: 12.5px; color: var(--sub); font-weight: 600; }
+  .day-head .sum b { color: var(--red); font-weight: 700; }
+
+  /* ===== 统计页 ===== */
+  .seg { display: flex; background: #E9EAF3; border-radius: 14px; padding: 4px; margin: 4px 16px 14px; }
+  .seg .s { flex: 1; text-align: center; padding: 8px; font-size: 13.5px; font-weight: 700; color: var(--sub); border-radius: 11px; cursor: pointer; }
+  .seg .s.on { background: #fff; color: var(--accent); box-shadow: 0 2px 8px rgba(80,80,140,.12); }
+  .donut-row { display: flex; align-items: center; gap: 20px; }
+  .donut {
+    width: 130px; height: 130px; border-radius: 50%; flex-shrink: 0;
+    background: conic-gradient(#6C5CE7 0 34%, #F59E0B 34% 55%, #00B894 55% 70%, #4D6BF5 70% 82%, #F0435F 82% 90%, #A0A5B8 90% 100%);
+    position: relative;
+  }
+  .donut::after {
+    content: ""; position: absolute; inset: 24px; background: #fff; border-radius: 50%;
+  }
+  .donut .center {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 2;
+  }
+  .donut .center small { font-size: 11px; color: var(--sub); }
+  .donut .center b { font-size: 16px; }
+  .legend { flex: 1; }
+  .legend .li { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 6px 0; }
+  .legend .dot { width: 10px; height: 10px; border-radius: 3px; }
+  .legend .li .nm { flex: 1; }
+  .legend .li .pc { color: var(--sub); }
+  .bar-list .bl { margin: 12px 0 2px; }
+  .bar-list .bl .t { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+  .bar-list .bl .t b { font-weight: 700; }
+  .bar-list .track { height: 8px; background: #F0F1F7; border-radius: 6px; overflow: hidden; }
+  .bar-list .fill { height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--accent), #9B6CE7); }
+  .trend { width: 100%; height: 120px; margin-top: 6px; }
+
+  /* ===== 设置页 ===== */
+  .set-row { display: flex; align-items: center; padding: 13px 0; border-bottom: 1px solid #F2F3F8; font-size: 14.5px; }
+  .set-row:last-child { border-bottom: none; }
+  .set-row .ic { width: 34px; height: 34px; border-radius: 11px; display:flex; align-items:center; justify-content:center; margin-right: 12px; font-size: 16px; }
+  .set-row .nm { flex: 1; }
+  .set-row .val { color: var(--sub); font-size: 13px; }
+  .switch { width: 46px; height: 28px; background: #34C759; border-radius: 20px; position: relative; cursor: pointer; }
+  .switch::after { content: ""; position: absolute; top: 2px; right: 2px; width: 24px; height: 24px; background: #fff; border-radius: 50%; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+
+  /* ===== 表单弹层 ===== */
+  .sheet-mask { position: absolute; inset: 0; background: rgba(20,18,42,.45); z-index: 60; display: none; }
+  .sheet-mask.show { display: block; }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 61;
+    background: #fff; border-radius: 28px 28px 0 0; padding: 20px 20px 34px;
+    display: none;
+    animation: sheetUp .3s ease;
+  }
+  .sheet.show { display: block; }
+  @keyframes sheetUp { from { transform: translateY(60%); } to { transform: none; } }
+  .sheet h3 { font-size: 17px; text-align: center; margin-bottom: 16px; }
+  .form-amt {
+    display: flex; align-items: baseline; justify-content: center; gap: 6px;
+    padding: 14px; background: #F7F7FC; border-radius: 16px; margin-bottom: 14px;
+  }
+  .form-amt .cur { font-size: 22px; font-weight: 700; color: var(--accent); }
+  .form-amt input { border: none; background: none; font-size: 34px; font-weight: 800; width: 170px; text-align: center; outline: none; }
+  .frow { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .fopt { padding: 8px 14px; border-radius: 12px; background: #F3F4FA; font-size: 13px; font-weight: 600; color: #555C77; cursor: pointer; }
+  .fopt.on { background: var(--accent); color: #fff; }
+  .flabel { width: 100%; font-size: 12px; color: var(--sub); font-weight: 700; margin-bottom: -4px; }
+  .finput {
+    flex: 1; min-width: 130px; border: 1px solid #E5E6F0; border-radius: 12px;
+    padding: 8px 12px; font-size: 13.5px; outline: none; background: #FAFAFD;
+  }
+  .finput:focus { border-color: var(--accent-2); background: #fff; }
+
+  /* ===== Toast ===== */
+  .toast {
+    position: absolute; left: 50%; bottom: 110px; transform: translateX(-50%) translateY(10px);
+    background: rgba(30,32,50,.92); color: #fff; font-size: 13.5px; font-weight: 600;
+    padding: 10px 18px; border-radius: 24px; opacity: 0; transition: .3s; z-index: 70;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%); }
+
+  /* ===== 设计说明 ===== */
+  .notes { max-width: 640px; margin-top: 36px; }
+  .notes h2 { font-size: 17px; margin: 18px 0 8px; color: var(--text); }
+  .notes ul { line-height: 1.9; font-size: 14px; color: #4A5068; padding-left: 20px; }
+  .notes .tag-chip { display: inline-block; background: #EEEBFF; color: var(--accent); border-radius: 8px; padding: 2px 10px; font-size: 12px; font-weight: 700; margin-right: 6px; }
+</style>
+</head>
+<body>
+
+<div class="page-title">三丰随口记 · 交互改版原型</div>
+<div class="page-sub">在任意页面 <b>按住中央麦克风不放</b> → 立刻开始识别（波形动、逐字转写、麦克风变红）；<b>松手</b> → 结果卡出现并 3 秒倒计时 → 自动保存 → 回首页定位高亮新账单</div>
+<div class="demo-tools">
+  <button onclick="previewRelease()">👉 直接看"松手后"的效果</button>
+  <button onclick="previewAutoSave()">👉 直接看"自动保存后"的效果</button>
+</div>
+
+<div class="phone">
+  <div class="notch"></div>
+
+  <!-- ============ 首页 ============ -->
+  <div class="screen-wrap">
+  <div class="screen active" id="screen-home">
+    <div class="hero">
+      <div class="month">
+        <span>2026年12月</span>
+        <span class="month-nav"><span onclick="toast('上个月')">‹</span><span onclick="toast('下个月')">›</span></span>
+      </div>
+      <div class="balance">结余 ¥8,650<small>.00</small></div>
+      <div class="row">
+        <div class="item exp"><small>支出</small><span>¥3,280.00</span></div>
+        <div class="item inc"><small>收入</small><span>¥11,930.00</span></div>
+        <div class="item" style="margin-left:auto;text-align:right"><small>本月记账</small><span>42 笔</span></div>
+      </div>
+    </div>
+
+    <div class="quick">
+      <button class="q manual" onclick="openSheet()"><span class="ic">✏️</span>手动记</button>
+      <button class="q calc" onclick="toast('记账提醒：每天 21:00')"><span class="ic">⏰</span>提醒</button>
+    </div>
+
+    <div class="home-scroll">
+    <div class="section-label">今天 · 12月3日</div>
+    <div class="card" id="homeToday" onclick="openSheet()">
+      <div class="txn">
+        <span class="ic" style="background:#FFF3E0">🍜</span>
+        <div class="info">
+          <div class="t1"><span class="t1-text">午饭 · 黄焖鸡</span> <span class="tag">美团</span></div>
+          <div class="t2">餐饮 · 北京朝阳 · 我</div>
+        </div>
+        <span class="amt exp">-¥32.00</span>
+      </div>
+      <div class="txn">
+        <span class="ic" style="background:#EAF0FF">🚕</span>
+        <div class="info">
+          <div class="t1"><span class="t1-text">打车回家</span></div>
+          <div class="t2">交通 · 北京朝阳 · 我</div>
+        </div>
+        <span class="amt exp">-¥26.50</span>
+      </div>
+    </div>
+
+    <div class="section-label">昨天 · 12月2日</div>
+    <div class="card" onclick="openSheet()">
+      <div class="txn">
+        <span class="ic" style="background:#E6F9F3">🛒</span>
+        <div class="info">
+          <div class="t1"><span class="t1-text">买菜</span> <span class="tag">楼下超市</span></div>
+          <div class="t2">餐饮 · 北京朝阳 · 老公</div>
+        </div>
+        <span class="amt exp">-¥35.00</span>
+      </div>
+      <div class="txn">
+        <span class="ic" style="background:#EAF7EF">💰</span>
+        <div class="info">
+          <div class="t1"><span class="t1-text">工资到账</span></div>
+          <div class="t2">工资 · 我</div>
+        </div>
+        <span class="amt inc">+¥11,000.00</span>
+      </div>
+    </div>
+    </div>
+  </div>
+
+  <!-- ============ 语音识别悬浮层（首页按住触发，不跳页） ============ -->
+  <div class="voverlay" id="voiceOverlay">
+  <div class="vpanel">
+    <div class="voice-top">
+      <span id="vStatus" style="opacity:.9;font-weight:600">语音记账 · 按住麦克风说话</span>
+      <span class="close" onclick="cancelVoice()">✕ 关闭</span>
+    </div>
+    <div class="wave" id="wave"></div>
+    <div class="transcript" id="transcript">按住下方麦克风，说一句话记账…</div>
+
+    <div class="saved-toast" id="savedToast">✓ 已自动保存 · 支出 ¥32.00（餐饮 · 美团）</div>
+
+    <div class="result-card" id="resultCard">
+      <div style="font-size:12px;color:var(--sub);margin-bottom:6px">识别结果 · 已为您准备好</div>
+      <div class="big-amt" id="rAmt">-¥32.50</div>
+      <div class="chips">
+        <span class="chip hl" id="rCat">🍜 餐饮</span>
+        <span class="chip">📍 美团</span>
+        <span class="chip">📅 昨天（12月2日）</span>
+        <span class="chip">👤 我</span>
+        <span class="chip">🏙 北京朝阳</span>
+      </div>
+      <div style="font-size:13px;color:var(--sub);margin-top:12px">备注：午饭 黄焖鸡外卖</div>
+      <div class="result-actions" style="margin-top:14px">
+        <button class="btn ghost" onclick="reRecord()">🔄 重录</button>
+        <button class="btn ghost" onclick="reEdit()">✍️ 补全</button>
+        <button class="btn primary" onclick="saveNow()">✓ 保存</button>
+      </div>
+      <div class="count-row">
+        <div class="count-num" id="countNum">3</div>
+        <div class="count-right">
+          <div class="count-bar"><div class="cf" id="countFill"></div></div>
+          <div class="count-label" id="countLabel">秒后自动保存 · 可重录或补全</div>
+        </div>
+        <button class="pause-btn" id="pauseBtn" onclick="togglePause()">⏸ 暂停</button>
+      </div>
+      <div class="demo-note">⏸ 暂停仅供原型评审查看，App 中不提供</div>
+    </div>
+
+    <div class="mic-zone" id="micZone">
+      <button class="mic-big" id="micBig">
+        <span class="pulse" id="pulse" style="display:none"></span>🎤
+      </button>
+      <div class="mic-hint" id="micHint">按住说话 · 松手结束</div>
+    </div>
+  </div>
+  </div>
+
+  <!-- ============ 明细 ============ -->
+  <div class="screen" id="screen-list">
+    <div class="month-bar">
+      <span class="arr" onclick="toast('上一月')">‹</span>
+      <span>2026年12月</span>
+      <span class="arr" onclick="toast('下一月')">›</span>
+    </div>
+    <div class="month-sub">
+      <span class="m on" onclick="toast('全部')">全部</span>
+      <span class="m" onclick="toast('仅支出')">支出</span>
+      <span class="m" onclick="toast('仅收入')">收入</span>
+      <span class="m" style="margin-left:auto" onclick="toast('搜索：备注/分类/地点')">🔍</span>
+    </div>
+
+    <div class="day-head"><span>今天 · 12月3日</span><span class="sum">支出 <b>¥58.50</b></span></div>
+    <div class="card" onclick="openSheet()">
+      <div class="txn">
+        <span class="ic" style="background:#FFF3E0">🍜</span>
+        <div class="info"><div class="t1"><span class="t1-text">午饭 · 黄焖鸡</span> <span class="tag">美团</span></div><div class="t2">餐饮 · 我</div></div>
+        <span class="amt exp">-¥32.00</span>
+      </div>
+      <div class="txn">
+        <span class="ic" style="background:#EAF0FF">🚕</span>
+        <div class="info"><div class="t1"><span class="t1-text">打车回家</span></div><div class="t2">交通 · 我</div></div>
+        <span class="amt exp">-¥26.50</span>
+      </div>
+    </div>
+
+    <div class="day-head"><span>昨天 · 12月2日</span><span class="sum">支出 <b>¥35.00</b> · 收入 <b style="color:var(--green)">¥11,000.00</b></span></div>
+    <div class="card" onclick="openSheet()">
+      <div class="txn">
+        <span class="ic" style="background:#E6F9F3">🛒</span>
+        <div class="info"><div class="t1"><span class="t1-text">买菜</span> <span class="tag">楼下超市</span></div><div class="t2">餐饮 · 老公</div></div>
+        <span class="amt exp">-¥35.00</span>
+      </div>
+      <div class="txn">
+        <span class="ic" style="background:#EAF7EF">💰</span>
+        <div class="info"><div class="t1"><span class="t1-text">工资到账</span></div><div class="t2">工资 · 我</div></div>
+        <span class="amt inc">+¥11,000.00</span>
+      </div>
+    </div>
+
+    <div class="day-head"><span>11月30日</span><span class="sum">支出 <b>¥300.00</b></span></div>
+    <div class="card" onclick="openSheet()">
+      <div class="txn">
+        <span class="ic" style="background:#FFF0F0">⛽</span>
+        <div class="info"><div class="t1"><span class="t1-text">加油</span> <span class="tag">义县</span></div><div class="t2">交通 · 我</div></div>
+        <span class="amt exp">-¥300.00</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 统计 ============ -->
+  <div class="screen" id="screen-stats">
+    <div class="seg">
+      <span class="s on" id="segExp" onclick="segPick('exp')">支出</span>
+      <span class="s" id="segInc" onclick="segPick('inc')">收入</span>
+    </div>
+
+    <div class="card">
+      <div class="donut-row">
+        <div class="donut">
+          <div class="center"><small>本月支出</small><b>¥3,280</b></div>
+        </div>
+        <div class="legend">
+          <div class="li"><span class="dot" style="background:#6C5CE7"></span><span class="nm">餐饮</span><span class="pc">34%</span></div>
+          <div class="li"><span class="dot" style="background:#F59E0B"></span><span class="nm">购物</span><span class="pc">21%</span></div>
+          <div class="li"><span class="dot" style="background:#00B894"></span><span class="nm">交通</span><span class="pc">15%</span></div>
+          <div class="li"><span class="dot" style="background:#4D6BF5"></span><span class="nm">日用</span><span class="pc">12%</span></div>
+          <div class="li"><span class="dot" style="background:#F0435F"></span><span class="nm">娱乐</span><span class="pc">8%</span></div>
+          <div class="li"><span class="dot" style="background:#A0A5B8"></span><span class="nm">其他</span><span class="pc">10%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card bar-list">
+      <div style="font-size:15px;font-weight:700">分类排行</div>
+      <div class="bl">
+        <div class="t"><span>🍜 餐饮</span><b>¥1,115</b></div>
+        <div class="track"><div class="fill" style="width:100%"></div></div>
+      </div>
+      <div class="bl">
+        <div class="t"><span>🛍 购物</span><b>¥689</b></div>
+        <div class="track"><div class="fill" style="width:62%"></div></div>
+      </div>
+      <div class="bl">
+        <div class="t"><span>🚕 交通</span><b>¥492</b></div>
+        <div class="track"><div class="fill" style="width:44%"></div></div>
+      </div>
+      <div class="bl">
+        <div class="t"><span>🧻 日用</span><b>¥394</b></div>
+        <div class="track"><div class="fill" style="width:35%"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:15px;font-weight:700;margin-bottom:8px">每日趋势</div>
+      <svg class="trend" viewBox="0 0 320 100" preserveAspectRatio="none">
+        <polyline points="0,80 30,72 60,78 90,55 120,62 150,40 180,50 210,30 240,44 270,26 300,34 320,20"
+          fill="none" stroke="#F0435F" stroke-width="2.5" stroke-linecap="round"/>
+        <polyline points="0,90 30,88 60,84 90,86 120,80 150,82 180,78 210,74 240,70 270,66 300,60 320,58"
+          fill="none" stroke="#00B894" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 0" opacity=".8"/>
+        <line x1="0" y1="99" x2="320" y2="99" stroke="#ECECF4" stroke-width="1"/>
+        <text x="4" y="12" font-size="9" fill="#8A90A5">12月1日</text>
+        <text x="140" y="12" font-size="9" fill="#8A90A5">12月15日</text>
+        <text x="290" y="12" font-size="9" fill="#8A90A5">12月30日</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ============ 设置 ============ -->
+  <div class="screen" id="screen-set">
+    <div class="card">
+      <div class="set-row"><span class="ic" style="background:#EEEBFF">🔑</span><span class="nm">DeepSeek 兜底解析</span><span class="val" style="color:var(--green)">已配置</span></div>
+      <div class="set-row"><span class="ic" style="background:#EAF0FF">📍</span><span class="nm">定位识别城市</span><span class="switch"></span></div>
+      <div class="set-row"><span class="ic" style="background:#FFF3E0">🏙</span><span class="nm">默认城市</span><span class="val">北京朝阳</span></div>
+    </div>
+    <div class="card">
+      <div class="set-row"><span class="ic" style="background:#E6F9F3">👥</span><span class="nm">成员</span><span class="val">我 · 老公</span></div>
+      <div class="set-row"><span class="ic" style="background:#FFF0F5">🧾</span><span class="nm">默认归属人</span><span class="val">我</span></div>
+    </div>
+    <div class="card">
+      <div class="set-row"><span class="ic" style="background:#EAF0FF">☁️</span><span class="nm">云端备份</span><span class="val">42 条已同步</span></div>
+      <div class="set-row"><span class="ic" style="background:#F0F4FF">⬇️</span><span class="nm">从云端恢复</span><span class="val">›</span></div>
+      <div class="set-row"><span class="ic" style="background:#FFFBE6">🩹</span><span class="nm">修复历史日期</span><span class="val">›</span></div>
+    </div>
+    <div class="card">
+      <div class="set-row"><span class="ic" style="background:#FFEBEE">🗑</span><span class="nm" style="color:var(--red)">清空本地数据</span></div>
+    </div>
+    <div style="text-align:center;color:var(--sub);font-size:12px;margin-top:8px">三丰随口记 v1.0 · 数据仅保存在本机</div>
+  </div>
+  </div>
+
+  <!-- ============ 手动记账弹层 ============ -->
+  <div class="sheet-mask" id="mask" onclick="closeSheet()"></div>
+  <div class="sheet" id="sheet">
+    <h3>记一笔</h3>
+    <div class="form-amt">
+      <span class="cur">¥</span>
+      <input id="fAmt" inputmode="decimal" placeholder="0.00">
+    </div>
+    <div class="frow" id="fType">
+      <span class="flabel">类型</span>
+      <span class="fopt on" onclick="pickType(this)">支出</span>
+      <span class="fopt" onclick="pickType(this)">收入</span>
+    </div>
+    <div class="frow" id="fCat">
+      <span class="flabel">分类</span>
+      <span class="fopt on" onclick="pickOne(this)">🍜 餐饮</span>
+      <span class="fopt" onclick="pickOne(this)">🚕 交通</span>
+      <span class="fopt" onclick="pickOne(this)">🛍 购物</span>
+      <span class="fopt" onclick="pickOne(this)">🏠 住房</span>
+      <span class="fopt" onclick="pickOne(this)">🎮 娱乐</span>
+      <span class="fopt" onclick="pickOne(this)">💊 医疗</span>
+      <span class="fopt" onclick="pickOne(this)">⋯ 其他</span>
+    </div>
+    <div class="frow" id="fPlace">
+      <span class="flabel">平台 / 渠道（可选，如 美团、楼下超市）</span>
+      <span class="fopt" onclick="pickPlace(this)">美团</span>
+      <span class="fopt" onclick="pickPlace(this)">淘宝</span>
+      <span class="fopt" onclick="pickPlace(this)">京东</span>
+      <span class="fopt" onclick="pickPlace(this)">线下</span>
+      <input class="finput" id="fPlaceInput" placeholder="自定义…" oninput="clearPlaceChips()">
+    </div>
+    <div class="frow" id="fDate">
+      <span class="flabel">日期</span>
+      <span class="fopt on" onclick="pickOne(this)">今天</span>
+      <span class="fopt" onclick="pickOne(this)">昨天</span>
+      <span class="fopt" onclick="pickOne(this)">前天</span>
+      <span class="fopt" onclick="pickOne(this);toast('App 内调用系统日期选择器')">📅 自选</span>
+    </div>
+    <div class="frow" id="fOwner">
+      <span class="flabel">归属人</span>
+      <span class="fopt on" onclick="pickOne(this)">我</span>
+      <span class="fopt" onclick="pickOne(this)">老公</span>
+      <span class="fopt" style="margin-left:auto" onclick="toast('定位解析城市')">📍 北京朝阳</span>
+    </div>
+    <div class="frow">
+      <span class="flabel">备注（可选）</span>
+      <input class="finput" id="fNote" placeholder="如：黄焖鸡外卖">
+    </div>
+    <div class="result-actions" style="margin-top:6px">
+      <button class="btn ghost" onclick="closeSheet()">取消</button>
+      <button class="btn primary" onclick="saveSheet()">保存</button>
+    </div>
+  </div>
+
+  <!-- ============ Tab 栏 ============ -->
+  <div class="tabbar">
+    <span class="tab active" id="tab-home" onclick="showScreen('home')"><span class="ti">🏠</span>首页</span>
+    <span class="tab" id="tab-list" onclick="showScreen('list')"><span class="ti">📋</span>明细</span>
+    <span class="fab-slot"><button class="fab" id="fabBtn">🎤</button></span>
+    <span class="tab" id="tab-stats" onclick="showScreen('stats')"><span class="ti">📊</span>统计</span>
+    <span class="tab" id="tab-set" onclick="showScreen('set')"><span class="ti">⚙️</span>设置</span>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<!-- ============ 设计说明 ============ -->
+<div class="notes">
+  <h2>🆚 相比当前版本的核心变化</h2>
+  <ul>
+    <li><span class="tag-chip">按下</span><b>中央 FAB 是全局唯一语音入口</b>：任意页面按住它的瞬间即开始识别（不跳页），底部弹出半屏悬浮层，声波动画、麦克风变红、文字逐字实时转写，顶部显示「● 正在聆听 · 松手结束识别」。</li>
+    <li><span class="tag-chip">松手</span>识别结束，<b>底部大麦克风按钮自动隐藏</b>（它只在按住录音时有意义），悬浮层只剩结果卡：金额 / 日期 / 类别 / 地点 / 归属人芯片 + <b>大号 3 秒倒计时</b>。3 秒内可「🔄 重录」（麦克风重新出现，按住重说）、「✍️ 补全」、「✓ 保存」；什么都不做则 3 秒后<b>自动保存</b>。</li>
+    <li><span class="tag-chip">闭环</span>保存后悬浮层收起、自动回到首页，<b>平滑滚动定位到新账单</b>，该条目带「刚记的」标签高亮渐隐约 3 秒。</li>
+    <li><span class="tag-chip">评审辅助</span>页面上方两个按钮可<b>直接跳到"松手后"或"自动保存后"</b>查看；结果卡上的「⏸ 暂停」可冻结倒计时慢慢看——这两项仅原型演示用，App 中不提供。</li>
+    <li><span class="tag-chip">入口</span><b>中央 FAB 是全局唯一语音入口</b>：任意页面按住它的瞬间即开始识别（不跳页），底部弹出半屏悬浮识别层，松手即结束。首页快捷排只保留「手动记」「提醒」，避免双麦克风入口混淆。</li>
+    <li><span class="tag-chip">首页</span>渐变主卡突出"结余"，一屏看清本月收支与记账笔数；账单按"今天/昨天"分组展示，信息层级更清晰。</li>
+    <li><span class="tag-chip">明细</span>月份切换做成胶囊栏 + 类型筛选（全部/支出/收入）+ 搜索合并到一行；日汇总（"支出 ¥58.50"）随日期头显示。</li>
+    <li><span class="tag-chip">统计</span>支出/收入分段切换；环形图 + 图例合并布局；新增分类排行进度条，替代纯列表。</li>
+    <li><span class="tag-chip">表单</span>手动记账改为底部弹层（Bottom Sheet）：大号金额 + 分类 / <b>平台/渠道（美团、淘宝、线下…快捷芯片 + 自定义输入）</b> / 日期（今天/昨天/前天/自选）/ 归属人 / 城市定位 / 备注，均用芯片点选减少输入。</li>
+  </ul>
+  <h2>📝 说明</h2>
+  <ul>
+    <li>此页面仅为交互设计稿，未改动 App 任何代码；确认方案后我再迁移到 SwiftUI。</li>
+    <li>数据、解析逻辑、云备份等保持不变，只改视图层交互。</li>
+  </ul>
+</div>
+
+<script>
+  // 波形条
+  const wave = document.getElementById('wave');
+  for (let i = 0; i < 24; i++) {
+    const b = document.createElement('i');
+    b.style.animationDelay = (i * 0.08) + 's';
+    b.style.height = '12px';
+    b.style.opacity = '0.4';
+    wave.appendChild(b);
+  }
+
+  function showScreen(name) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + name).classList.add('active');
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    const tab = document.getElementById('tab-' + name);
+    if (tab) tab.classList.add('active');
+    cancelVoiceSilent();
+  }
+
+  // ===== 语音演示：首页按住即识别 · 松手结束 =====
+  const demoText = '昨天在美团点了黄焖鸡外卖三十二块五';
+  let typing = null, state = 'idle', countTimer = null;
+
+  function resetVoice() {
+    if (typing) { clearInterval(typing); typing = null; }
+    clearInterval(countTimer); countTimer = null;
+    document.getElementById('transcript').innerHTML = '按住下方麦克风，说一句话记账…';
+    document.getElementById('resultCard').style.display = 'none';
+    document.getElementById('savedToast').style.display = 'none';
+    document.getElementById('micHint').textContent = '按住说话 · 松手结束';
+    document.getElementById('micZone').classList.remove('hidden');
+    document.getElementById('pulse').style.display = 'none';
+    wave.querySelectorAll('i').forEach(b => { b.style.animationPlayState = 'paused'; b.style.opacity = .3; });
+    state = 'idle';
+  }
+
+  // 触发入口：任意页中央 FAB / 悬浮层麦克风（按住即录）
+  // 按住瞬间开始识别，松手结束
+  let holding = false;
+  function holdStart(e) {
+    if (e) e.preventDefault();
+    if (holding) return;           // pointerdown 与 mousedown 会重复触发，去重
+    holding = true;
+    const t = e && e.currentTarget;
+    if (t && t.setPointerCapture && e.pointerId != null) {
+      try { t.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+    startRecognition();
+  }
+  function holdEnd() {
+    if (!holding) return;
+    holding = false;
+    if (state === 'recording') stopAndShowResult();
+  }
+  ['fabBtn', 'micBig'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('pointerdown', holdStart);
+    el.addEventListener('mousedown', holdStart);            // 兼容旧版浏览器
+    el.addEventListener('touchstart', holdStart, { passive: false });
+  });
+  ['pointerup', 'mouseup', 'touchend', 'pointercancel', 'touchcancel'].forEach(ev =>
+    window.addEventListener(ev, holdEnd)
+  );
+
+  // 按下触发：弹出悬浮识别层并立刻开始聆听
+  function startRecognition() {
+    document.getElementById('voiceOverlay').classList.add('show');
+    resetVoice();
+    startVoiceDemo();
+  }
+
+  // 关闭悬浮层（取消）
+  function cancelVoice() { cancelVoiceSilent(); }
+
+  function cancelVoiceSilent() {
+    clearInterval(countTimer); countTimer = null;
+    if (typing) { clearInterval(typing); typing = null; }
+    state = 'idle';
+    document.getElementById('voiceOverlay').classList.remove('show');
+    document.getElementById('resultCard').style.display = 'none';
+    closeSheet();
+  }
+
+  function startVoiceDemo() {
+    state = 'recording';
+    clearInterval(countTimer);
+    document.getElementById('resultCard').style.display = 'none';
+    document.getElementById('savedToast').style.display = 'none';
+    document.getElementById('vStatus').textContent = '● 正在聆听 · 松手结束识别';
+    document.getElementById('micHint').textContent = '松手结束识别 · 文字实时转写中';
+    document.getElementById('pulse').style.display = 'block';
+    document.getElementById('micBig').classList.add('recording');
+    wave.querySelectorAll('i').forEach(b => { b.style.animationPlayState = 'running'; b.style.opacity = 1; });
+    const el = document.getElementById('transcript');
+    let i = 0;
+    el.innerHTML = '<span class="caret"></span>';
+    typing = setInterval(() => {
+      i++;
+      el.innerHTML = demoText.slice(0, i) + '<span class="caret"></span>';
+      if (i >= demoText.length) { clearInterval(typing); typing = null; }
+    }, 110);
+  }
+
+  function stopAndShowResult() {
+    state = 'result';
+    if (typing) { clearInterval(typing); typing = null; }
+    wave.querySelectorAll('i').forEach(b => { b.style.animationPlayState = 'paused'; b.style.opacity = .3; });
+    document.getElementById('pulse').style.display = 'none';
+    document.getElementById('micBig').classList.remove('recording');
+    document.getElementById('transcript').innerHTML = demoText;
+    document.getElementById('vStatus').textContent = '识别完成 · 3 秒后自动保存';
+    document.getElementById('micZone').classList.add('hidden');
+    document.getElementById('resultCard').style.display = 'block';
+    startCountdown();
+  }
+
+  // 3 秒倒计时：期间可重录 / 补全 / 保存，否则自动保存
+  let leftSeconds = 3, paused = false;
+  function startCountdown() {
+    clearInterval(countTimer);
+    leftSeconds = 3;
+    paused = false;
+    const bar = document.getElementById('countFill');
+    bar.style.animation = 'none';
+    void bar.offsetWidth;
+    bar.style.animation = 'drain 3s linear forwards';
+    bar.style.animationPlayState = 'running';
+    document.getElementById('countNum').textContent = '3';
+    document.getElementById('countLabel').textContent = '秒后自动保存 · 可重录或补全';
+    document.getElementById('pauseBtn').textContent = '⏸ 暂停';
+    document.getElementById('vStatus').textContent = '识别完成 · 3 秒后自动保存';
+    countTimer = setInterval(() => {
+      leftSeconds--;
+      document.getElementById('countNum').textContent = String(Math.max(leftSeconds, 0));
+      if (leftSeconds > 0) {
+        document.getElementById('countLabel').textContent = '秒后自动保存 · 可重录或补全';
+      } else {
+        clearInterval(countTimer);
+        countTimer = null;
+        performSave('已自动保存 · 支出 ¥32.50（餐饮 · 美团）');
+      }
+    }, 1000);
+  }
+
+  // 原型评审辅助：暂停 / 继续倒计时（App 中不提供）
+  function togglePause() {
+    if (state !== 'result') return;
+    paused = !paused;
+    const bar = document.getElementById('countFill');
+    if (paused) {
+      clearInterval(countTimer); countTimer = null;
+      bar.style.animationPlayState = 'paused';
+      document.getElementById('countLabel').textContent = '已暂停 · 请仔细查看识别结果';
+      document.getElementById('pauseBtn').textContent = '▶ 继续';
+      document.getElementById('vStatus').textContent = '已暂停 · 倒计时停止';
+    } else {
+      bar.style.animationPlayState = 'running';
+      document.getElementById('countLabel').textContent = '秒后自动保存 · 可重录或补全';
+      document.getElementById('pauseBtn').textContent = '⏸ 暂停';
+      document.getElementById('vStatus').textContent = '识别完成 · 倒计时继续';
+      countTimer = setInterval(() => {
+        leftSeconds--;
+        document.getElementById('countNum').textContent = String(Math.max(leftSeconds, 0));
+        if (leftSeconds <= 0) {
+          clearInterval(countTimer); countTimer = null;
+          performSave('已自动保存 · 支出 ¥32.50（餐饮 · 美团）');
+        }
+      }, 1000);
+    }
+  }
+
+  function pauseCountdown() {
+    if (state !== 'result' || paused) return;
+    clearInterval(countTimer);
+    countTimer = null;
+    paused = true;
+    const bar = document.getElementById('countFill');
+    bar.style.animationPlayState = 'paused';
+    document.getElementById('countLabel').textContent = '已暂停 · 补全后再保存';
+    document.getElementById('pauseBtn').textContent = '▶ 继续';
+  }
+
+  // 评审辅助：不按住也能直接看"松手后"和"自动保存后"的效果
+  function previewRelease() {
+    document.getElementById('voiceOverlay').classList.add('show');
+    resetVoice();
+    document.getElementById('transcript').innerHTML = demoText;
+    stopAndShowResult();
+  }
+  function previewAutoSave() {
+    performSave('已自动保存 · 支出 ¥32.50（餐饮 · 美团）');
+  }
+
+  // 重录：清掉结果卡，重新显示麦克风等待按住说话
+  function reRecord() {
+    clearInterval(countTimer); countTimer = null;
+    resetVoice();
+    document.getElementById('vStatus').textContent = '等待重录 · 按住麦克风说话';
+    document.getElementById('micHint').textContent = '按住麦克风重新说话 · 松手结束';
+    toast('请按住麦克风重新说话');
+  }
+
+  // 补全：暂停倒计时，弹预填表单
+  function reEdit() {
+    pauseCountdown();
+    openSheet(true);
+  }
+
+  function saveNow() {
+    clearInterval(countTimer); countTimer = null;
+    performSave('已保存 · 支出 ¥32.50（餐饮 · 美团）');
+  }
+
+  // 保存 → 回首页 → 定位并高亮新账单 3 秒
+  function performSave(msg) {
+    state = 'idle';
+    if (typing) { clearInterval(typing); typing = null; }
+    document.getElementById('resultCard').style.display = 'none';
+    closeSheet();
+    showScreen('home');
+    insertHighlightedTxn();
+    toast(msg);
+  }
+
+  function insertHighlightedTxn() {
+    const card = document.getElementById('homeToday');
+    const div = document.createElement('div');
+    div.className = 'txn hl-txn';
+    div.innerHTML =
+      '<span class="ic" style="background:#FFF3E0">🍜</span>' +
+      '<div class="info"><div class="t1"><span class="t1-text">午饭 · 黄焖鸡外卖</span> <span class="tag">美团</span></div>' +
+      '<div class="t2">餐饮 · 北京朝阳 · 昨天 · 我</div></div>' +
+      '<span class="amt exp">-¥32.50</span>';
+    card.prepend(div);
+    setTimeout(() => {
+      div.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 100);
+    // 3 秒后高亮渐隐，这条账单回归普通样式
+    setTimeout(() => div.classList.remove('hl-txn'), 3200);
+  }
+
+  // ===== 表单 =====
+  // openSheet() 手动记 → 空白表单；openSheet(true) 补全 → 预填语音识别结果
+  function openSheet(prefill) {
+    const amtEl = document.getElementById('fAmt');
+    const noteEl = document.getElementById('fNote');
+    const placeInput = document.getElementById('fPlaceInput');
+    const placeChips = document.querySelectorAll('#fPlace .fopt');
+    if (prefill) {
+      amtEl.value = '32.50';
+      noteEl.value = '午饭 黄焖鸡外卖';
+      placeInput.value = '';
+      placeChips.forEach((x, i) => x.classList.toggle('on', i === 0)); // 美团
+      resetRow('fType', 0); resetRow('fCat', 0); resetRow('fDate', 1); resetRow('fOwner', 0); // 昨天
+    } else {
+      amtEl.value = '';
+      noteEl.value = '';
+      placeInput.value = '';
+      placeChips.forEach(x => x.classList.remove('on'));
+      resetRow('fType', 0); resetRow('fCat', 0); resetRow('fDate', 0); resetRow('fOwner', 0); // 今天
+    }
+    document.getElementById('mask').classList.add('show');
+    document.getElementById('sheet').classList.add('show');
+  }
+  function resetRow(id, onIndex) {
+    document.getElementById(id).querySelectorAll('.fopt').forEach((x, i) => x.classList.toggle('on', i === onIndex));
+  }
+  function closeSheet() {
+    document.getElementById('mask').classList.remove('show');
+    document.getElementById('sheet').classList.remove('show');
+  }
+  function pickType(el) {
+    el.parentElement.querySelectorAll('.fopt').forEach(x => x.classList.remove('on'));
+    el.classList.add('on');
+  }
+  function pickOne(el) {
+    el.parentElement.querySelectorAll('.fopt').forEach(x => x.classList.remove('on'));
+    el.classList.add('on');
+  }
+  // 平台/渠道：chip 选中时清空自定义输入；输入时取消 chip
+  function pickPlace(el) {
+    el.parentElement.querySelectorAll('.fopt').forEach(x => x.classList.remove('on'));
+    el.classList.add('on');
+    document.getElementById('fPlaceInput').value = '';
+  }
+  function clearPlaceChips() {
+    if (document.getElementById('fPlaceInput').value) {
+      document.getElementById('fPlace').querySelectorAll('.fopt').forEach(x => x.classList.remove('on'));
+    }
+  }
+  function currentPlace() {
+    const chip = document.querySelector('#fPlace .fopt.on');
+    return chip ? chip.textContent.trim() : (document.getElementById('fPlaceInput').value.trim() || null);
+  }
+
+  function saveSheet() {
+    const amt = document.getElementById('fAmt').value || '0.00';
+    const place = currentPlace();
+    const dateChip = document.querySelector('#fDate .fopt.on');
+    const note = document.getElementById('fNote').value.trim();
+    let msg = '已保存 ¥' + amt + ' · ' + (dateChip ? dateChip.textContent.trim() : '今天');
+    if (place) msg += ' · ' + place;
+    if (note) msg += ' · ' + note;
+    performSave(msg);
+  }
+
+  // ===== 统计分段 =====
+  function segPick(which) {
+    document.getElementById('segExp').classList.toggle('on', which === 'exp');
+    document.getElementById('segInc').classList.toggle('on', which === 'inc');
+    toast(which === 'exp' ? '本月支出 ¥3,280' : '本月收入 ¥11,930');
+  }
+
+  // ===== Toast =====
+  let toastTimer = null;
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+</script>
+</body>
+</html>

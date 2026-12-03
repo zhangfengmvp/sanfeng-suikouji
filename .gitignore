@@ -1,0 +1,18 @@
+# macOS
+.DS_Store
+*.swp
+*~
+
+# Xcode 用户态与构建产物（不提交，可由 xcodegen 重新生成工程）
+xcuserdata/
+DerivedData/
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# SwiftPM
+.build/
+
+# 临时与本地实验
+*.log
+_tmp/
