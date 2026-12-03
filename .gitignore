@@ -16,3 +16,8 @@ DerivedData/
 # 临时与本地实验
 *.log
 _tmp/
+
+# 自动重签运行日志
+scripts/resign.log
+scripts/launchd.out
+scripts/launchd.err
