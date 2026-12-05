@@ -141,7 +141,9 @@ struct CategoryDonutChart: View {
     }
 }
 
-/// 每日收支趋势
+/// 每日收支趋势：支出/收入两条独立折线。
+/// 注意：两条线必须用 .foregroundStyle(by:) 声明 series 分组，
+/// 否则 Swift Charts 会把所有点按顺序连成一条交错乱线。
 struct TrendChart: View {
     let points: [StatsSummary.DailyTrendPoint]
 
@@ -150,23 +152,41 @@ struct TrendChart: View {
             ForEach(points, id: \.date) { p in
                 LineMark(
                     x: .value("日期", p.date, unit: .day),
-                    y: .value("支出", p.expenseCents)
+                    y: .value("金额", p.expenseCents)
                 )
-                .foregroundStyle(.red)
-                .symbol(.circle)
+                .foregroundStyle(by: .value("类型", "支出"))
+                .symbol(by: .value("类型", "支出"))
+                .interpolationMethod(.catmullRom)
 
                 LineMark(
                     x: .value("日期", p.date, unit: .day),
-                    y: .value("收入", p.incomeCents)
+                    y: .value("金额", p.incomeCents)
                 )
-                .foregroundStyle(.green)
-                .symbol(.square)
+                .foregroundStyle(by: .value("类型", "支出"))
+                .symbol(by: .value("类型", "支出"))
+                .interpolationMethod(.catmullRom)
             }
         }
+        // 固定配色：支出红、收入绿（与汇总卡一致）
+        .chartForegroundStyleScale(domain: ["支出": Color.red, "收入": Color.green])
         .chartXAxis {
             AxisMarks(values: .stride(by: .day, count: 5)) { _ in
+                AxisGridLine()
                 AxisValueLabel(format: .dateTime.day())
             }
         }
+        .chartYAxis {
+            AxisMarks(position: .trailing) { value in
+                AxisGridLine()
+                AxisValueLabel {
+                    // 金额以元显示（内部为分）
+                    if let cents = value.as(Int.self) {
+                        Text("¥\(cents / 100)")
+                            .font(.caption2)
+                    }
+                }
+            }
+        }
+        .chartLegend(position: .top, alignment: .trailing)
     }
 }
