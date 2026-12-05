@@ -168,7 +168,7 @@ struct TrendChart: View {
             }
         }
         // 固定配色：支出红、收入绿（与汇总卡一致）
-        .chartForegroundStyleScale(domain: ["支出": Color.red, "收入": Color.green])
+        .chartForegroundStyleScale(["支出": Color.red, "收入": Color.green])
         .chartXAxis {
             AxisMarks(values: .stride(by: .day, count: 5)) { _ in
                 AxisGridLine()
